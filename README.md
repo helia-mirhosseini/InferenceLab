@@ -28,6 +28,31 @@ curl -X POST http://127.0.0.1:8000/models/echo/predict \
 
 The first request lists registered model IDs. The second returns `{"model_id":"echo","output":{"text":"hello"}}`. The `echo` adapter returns its input unchanged so you can exercise the serving path without model weights. An unknown model ID returns HTTP 404. Invalid request bodies and adapter input errors return HTTP 422.
 
+## Serve Recurrent Depth Transformer
+
+Install the optional PyTorch dependency and download the original trained checkpoint from [recurrent-depth-demo](https://github.com/helia-mirhosseini/recurrent-depth-demo/tree/ddbcd44be22f88f83706170697127ea13964e259). If you already have `recurrent_best.pt`, use its path in the server command.
+
+```sh
+python -m pip install -e '.[recurrent-depth]'
+mkdir -p artifacts
+curl -fL -o artifacts/recurrent_best.pt \
+  https://raw.githubusercontent.com/helia-mirhosseini/recurrent-depth-demo/ddbcd44be22f88f83706170697127ea13964e259/results/recurrent/recurrent_best.pt
+INFERENCELAB_RDT_CHECKPOINT=artifacts/recurrent_best.pt \
+  python -m uvicorn inferencelab.main:app --host 127.0.0.1 --port 8000
+```
+
+The app loads the checkpoint once per process and registers `recurrent-depth-transformer` in `GET /models`. Device selection defaults to `auto`, which uses Apple MPS when available and CPU otherwise. Set `INFERENCELAB_RDT_DEVICE=cpu` or `mps` before starting Uvicorn to select a device explicitly.
+
+```sh
+curl -X POST http://127.0.0.1:8000/models/recurrent-depth-transformer/predict \
+  -H 'Content-Type: application/json' \
+  -d '{"inputs":{"sequence":"((())())","num_loops":2}}'
+```
+
+The adapter accepts a string of 1–128 parentheses and an integer `num_loops` from 1 to 8. The default of 2 is a serving choice within the original training range. The response includes a predicted `label` of `balanced` or `unbalanced` and the loop count used.
+
+The API passes `inputs` to `InferenceService`, which looks up the adapter by model ID. The adapter prepends the classification token and builds the padded token IDs and attention mask used by the original evaluator. The model runs the prelude once, repeats the shared block `num_loops` times, then runs the coda and classifies the first token. The adapter maps the predicted class to a JSON label and the API wraps it with the model ID.
+
 ## Run the checks
 
 With `.venv` activated, run the following commands from the repository root.

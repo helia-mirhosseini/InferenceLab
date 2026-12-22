@@ -19,10 +19,17 @@
 - [x] Expose model discovery and prediction through FastAPI.
 - [x] Test successful predictions, unknown models, and input validation.
 
+## Day 3 · Recurrent Depth Transformer
+
+- [x] Port the original inference architecture and load its trained checkpoint through the adapter interface.
+- [x] Register the model when a checkpoint is configured and support CPU and Apple MPS selection.
+- [x] Document the request contract and the path from the API to the recurrent loop.
+- [x] Verify live HTTP predictions and compare logits against the original implementation on CPU and Apple MPS.
+
 ## Planned milestones
 
-- Integrate Recurrent Depth Transformer, CodeGen-350M with RAG, and CT-UNet in that order using the common adapter interface.
-- Support native PyTorch MPS inference on Apple Silicon and CPU deployment with Docker Compose.
+- Integrate CodeGen-350M with RAG, then CT-UNet using the common adapter interface.
+- Add CPU deployment with Docker Compose.
 - Add PostgreSQL persistence using SQLAlchemy and Alembic.
 - Add benchmarking and record results from actual runs with hardware and configuration details.
 - Add Prometheus metrics, psutil resource monitoring, a React and TypeScript dashboard, and GitHub Actions checks as their prerequisites land.
