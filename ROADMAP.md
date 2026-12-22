@@ -10,11 +10,18 @@
 - [x] Write the first automated API test.
 - [x] Configure Ruff and `.gitignore`.
 - [x] Verify pytest, Ruff, and the live Uvicorn server.
-- [ ] Review Day 1 together before starting Day 2.
+- [x] Re-run the Day 1 test and lint checks before starting Day 2.
+
+## Day 2 · Model serving foundation
+
+- [x] Define a typed adapter interface and register an `echo` adapter to exercise it locally.
+- [x] Add an inference service that dispatches predictions by model ID.
+- [x] Expose model discovery and prediction through FastAPI.
+- [x] Test successful predictions, unknown models, and input validation.
 
 ## Planned milestones
 
-- Define a common adapter interface and integrate Recurrent Depth Transformer, CodeGen-350M with RAG, and CT-UNet in that order.
+- Integrate Recurrent Depth Transformer, CodeGen-350M with RAG, and CT-UNet in that order using the common adapter interface.
 - Support native PyTorch MPS inference on Apple Silicon and CPU deployment with Docker Compose.
 - Add PostgreSQL persistence using SQLAlchemy and Alembic.
 - Add benchmarking and record results from actual runs with hardware and configuration details.
