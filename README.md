@@ -53,6 +53,50 @@ The adapter accepts a string of 1–128 parentheses and an integer `num_loops` f
 
 The API passes `inputs` to `InferenceService`, which looks up the adapter by model ID. The adapter prepends the classification token and builds the padded token IDs and attention mask used by the original evaluator. The model runs the prelude once, repeats the shared block `num_loops` times, then runs the coda and classifies the first token. The adapter maps the predicted class to a JSON label and the API wraps it with the model ID.
 
+## Serve CodeGen-350M with retrieval
+
+The runnable demo serves [Salesforce's public CodeGen-350M-multi base checkpoint](https://huggingface.co/Salesforce/codegen-350M-multi) with a local index of the 374 [MBPP training tasks](https://github.com/google-research/google-research/blob/master/mbpp/README.md). Each indexed example includes the task description and its reference Python solution. The preparation script downloads the public weights, converts them to safetensors, and builds a normalized Jina embedding index using FAISS inner-product search.
+
+```sh
+python -m pip install -e '.[codegen-rag]'
+export HF_HOME="$PWD/artifacts/huggingface"
+export HF_HUB_DISABLE_XET=1
+python scripts/prepare_codegen_demo.py
+INFERENCELAB_CODEGEN_BASE_ARTIFACTS=artifacts/codegen-base-rag \
+  python -m uvicorn inferencelab.main:app --host 127.0.0.1 --port 8000
+```
+
+The preparation step can be skipped when the local demo artifacts are already present. In another terminal, try a prediction.
+
+```sh
+curl -X POST http://127.0.0.1:8000/models/codegen-350m-base-rag/predict \
+  -H 'Content-Type: application/json' \
+  -d '{"inputs":{"instruction":"Write a Python function that returns the median of a list of integers.","max_new_tokens":100}}'
+```
+
+The inference service selects the CodeGen adapter by ID. The adapter embeds the instruction with Jina, queries FAISS for up to three neighbors, then looks up their examples in the corpus. It adds examples that fit to a context section while reserving space for the instruction and the requested output. CodeGen generates greedily from the augmented prompt. The API returns the generated `completion` and the `source_ids` of the examples included in its prompt.
+
+Query embedding and FAISS search run locally on CPU. The generator uses MPS when available and CPU otherwise. Set `INFERENCELAB_CODEGEN_DEVICE=cpu` or `mps` to select explicitly.
+
+### Use the distilled student checkpoint
+
+The distilled model has its own endpoint, `POST /models/codegen-350m-rag/predict`. It requires the original exports from the [CodeGen distillation notebook](https://github.com/helia-mirhosseini/codegen-studen-350m-distill-rag/blob/f4e3b6f1713c5b04bf5059010eac479f13c66b9a/distill_codegen350M_light.ipynb). Keep the FAISS index and its corpus together because index rows refer to positions in that JSON array.
+
+```text
+artifacts/codegen-rag/
+├── student_codegen350M_merged/   # model config, safetensors weights, tokenizer
+├── rag_index.faiss
+└── rag_corpus.json               # ordered array of {"id": ..., "text": ...} records
+```
+
+```sh
+HF_HOME="$PWD/artifacts/huggingface" HF_HUB_DISABLE_XET=1 \
+  INFERENCELAB_CODEGEN_ARTIFACTS=artifacts/codegen-rag \
+  python -m uvicorn inferencelab.main:app --host 127.0.0.1 --port 8000
+```
+
+Both CodeGen configurations load their model and retrieval assets once per process. The first preparation or startup fetches the pinned Jina weights and model implementation from Hugging Face.
+
 ## Run the checks
 
 With `.venv` activated, run the following commands from the repository root.

@@ -26,9 +26,18 @@
 - [x] Document the request contract and the path from the API to the recurrent loop.
 - [x] Verify live HTTP predictions and compare logits against the original implementation on CPU and Apple MPS.
 
+## Day 4 · CodeGen-350M with retrieval
+
+- [x] Add a serving adapter for the merged student checkpoint, Jina encoder, FAISS index, and corpus.
+- [x] Register CodeGen as an opt-in model and return completion text with the IDs used in its prompt.
+- [x] Test prediction, retrieval, and request validation with local fixtures.
+- [x] Add a public CodeGen-350M base-model demo with a reproducible index over the MBPP training split.
+- [x] Verify live demo prediction and returned source IDs on CPU and Apple MPS.
+- [ ] Run a prediction with the original student checkpoint and paired retrieval files once they are available.
+
 ## Planned milestones
 
-- Integrate CodeGen-350M with RAG, then CT-UNet using the common adapter interface.
+- Integrate CT-UNet using the common adapter interface.
 - Add CPU deployment with Docker Compose.
 - Add PostgreSQL persistence using SQLAlchemy and Alembic.
 - Add benchmarking and record results from actual runs with hardware and configuration details.
